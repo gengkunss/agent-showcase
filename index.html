@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hermes Agent · 公开演示</title>
+<meta name="description" content="Hermes Agent 公开演示站：一个可以点击体验的 AI Agent 拟真展示。演示版不连接任何 API，不访问真实数据，仅展示能力与交互方式。">
+<style>
+  :root {
+    --bg: #0b0d10;
+    --bg-soft: #101318;
+    --surface: #151920;
+    --surface-2: #1a1f28;
+    --border: #232a35;
+    --border-soft: #1c222c;
+    --ink: #e8eaed;
+    --ink-dim: #a7adb8;
+    --ink-faint: #6b7280;
+    --accent: #e8a33d;
+    --accent-soft: rgba(232, 163, 61, 0.12);
+    --accent-line: rgba(232, 163, 61, 0.35);
+    --ok: #4ade80;
+    --mono: "Cascadia Code", "JetBrains Mono", Consolas, "SF Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --radius: 12px;
+    --maxw: 1120px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--accent); color: #14100a; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* ---------- header ---------- */
+  header {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11, 13, 16, 0.85);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .nav {
+    max-width: var(--maxw); margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.02em; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 8px;
+    background: var(--accent-soft); border: 1px solid var(--accent-line);
+    display: grid; place-items: center; color: var(--accent);
+    font-family: var(--mono); font-size: 15px; font-weight: 700;
+  }
+  .badge {
+    font-size: 12px; letter-spacing: 0.08em; color: var(--accent);
+    border: 1px solid var(--accent-line); background: var(--accent-soft);
+    padding: 4px 10px; border-radius: 999px; font-weight: 600;
+    white-space: nowrap;
+  }
+  .nav-links { display: flex; gap: 22px; font-size: 14px; color: var(--ink-dim); }
+  .nav-links a { color: var(--ink-dim); }
+  .nav-links a:hover { color: var(--ink); text-decoration: none; }
+
+  /* ---------- layout ---------- */
+  .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 24px; }
+  section { padding: 88px 0; }
+  .kicker {
+    font-family: var(--mono); font-size: 13px; letter-spacing: 0.14em;
+    color: var(--accent); text-transform: uppercase; margin-bottom: 14px;
+  }
+  h1, h2, h3 { line-height: 1.25; font-weight: 700; letter-spacing: -0.01em; }
+  h1 { font-size: clamp(30px, 4.6vw, 46px); margin-bottom: 18px; }
+  h2 { font-size: clamp(24px, 3.4vw, 34px); margin-bottom: 14px; }
+  .lead { color: var(--ink-dim); font-size: 16.5px; max-width: 620px; }
+
+  /* ---------- hero ---------- */
+  .hero {
+    display: grid; grid-template-columns: 1fr 1.1fr; gap: 56px;
+    align-items: center; padding: 72px 0 40px;
+  }
+  .hero-left .lead { margin-bottom: 30px; }
+  .btn {
+    display: inline-block; padding: 12px 22px; border-radius: 10px;
+    font-weight: 600; font-size: 15px; cursor: pointer; border: 1px solid transparent;
+    transition: transform 0.12s ease, background 0.15s ease;
+  }
+  .btn:active { transform: translateY(1px); }
+  .btn-primary { background: var(--accent); color: #171207; }
+  .btn-primary:hover { background: #f0b054; text-decoration: none; }
+  .btn-ghost { border-color: var(--border); color: var(--ink); background: transparent; }
+  .btn-ghost:hover { border-color: var(--ink-faint); text-decoration: none; }
+  .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  /* ---------- chat window ---------- */
+  .chat-frame {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 24px 60px rgba(0,0,0,0.45);
+  }
+  .chat-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 18px; border-bottom: 1px solid var(--border-soft);
+    background: var(--bg-soft);
+  }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px rgba(74,222,128,0.7); }
+  .chat-title { font-size: 14px; font-weight: 600; }
+  .chat-sub { font-size: 12px; color: var(--ink-faint); margin-left: 2px; }
+  .chat-head .spacer { flex: 1; }
+  .demo-tag { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--ink-faint); border: 1px solid var(--border); padding: 3px 8px; border-radius: 6px; }
+  .chat-body {
+    height: 480px; overflow-y: auto; padding: 20px 18px;
+    display: flex; flex-direction: column; gap: 16px;
+    scroll-behavior: smooth;
+  }
+  .msg { display: flex; gap: 10px; max-width: 100%; }
+  .msg.user { justify-content: flex-end; }
+  .avatar {
+    flex-shrink: 0; width: 28px; height: 28px; border-radius: 8px;
+    background: var(--accent-soft); border: 1px solid var(--accent-line);
+    display: grid; place-items: center; color: var(--accent);
+    font-family: var(--mono); font-size: 13px; font-weight: 700;
+    margin-top: 2px;
+  }
+  .bubble {
+    padding: 11px 15px; border-radius: 12px; font-size: 14.5px;
+    border: 1px solid var(--border-soft); background: var(--surface-2);
+    max-width: calc(100% - 40px); overflow-wrap: break-word;
+  }
+  .msg.user .bubble { background: var(--accent-soft); border-color: var(--accent-line); color: var(--ink); }
+  .bubble p { margin: 0 0 8px; }
+  .bubble p:last-child { margin-bottom: 0; }
+  .bubble strong { color: var(--ink); font-weight: 700; }
+  .bubble code {
+    font-family: var(--mono); font-size: 13px; background: rgba(255,255,255,0.06);
+    padding: 1px 6px; border-radius: 5px; color: #f0b054;
+  }
+  .bubble ul { margin: 6px 0 8px 18px; }
+  .bubble li { margin: 3px 0; }
+  /* tool call lines */
+  .toolline {
+    font-family: var(--mono); font-size: 12.5px; color: var(--ink-dim);
+    background: rgba(255,255,255,0.03); border: 1px solid var(--border-soft);
+    border-radius: 7px; padding: 6px 10px; margin: 4px 0;
+    display: flex; align-items: center; gap: 8px; opacity: 0;
+    transform: translateY(3px); white-space: nowrap; overflow: hidden;
+  }
+  .toolline .tk { color: var(--accent); }
+  .toolline .ok { color: var(--ok); font-size: 11px; margin-left: auto; flex-shrink: 0; }
+  .toolline.show { opacity: 1; transform: none; transition: opacity 0.25s ease, transform 0.25s ease; }
+  /* 工具调用区 + 回复区分离，互不覆盖 */
+  .tools-box { margin-bottom: 2px; }
+  .reply-box { min-height: 1em; }
+  .typing { display: inline-flex; gap: 5px; align-items: center; padding: 6px 2px; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-faint); animation: blink 1.2s infinite; }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes blink { 0%, 70%, 100% { opacity: 0.25; } 35% { opacity: 1; } }
+  /* caret for typewriter */
+  .caret { display: inline-block; width: 7px; height: 15px; background: var(--accent); vertical-align: -2px; margin-left: 2px; animation: caret 0.9s steps(1) infinite; }
+  @keyframes caret { 50% { opacity: 0; } }
+  .chat-input-area { border-top: 1px solid var(--border-soft); padding: 12px 14px 14px; background: var(--bg-soft); }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 11px; }
+  .chip {
+    font-size: 12.5px; color: var(--ink-dim); border: 1px solid var(--border);
+    background: transparent; padding: 5px 12px; border-radius: 999px; cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .chip:hover { color: var(--accent); border-color: var(--accent-line); }
+  .input-row { display: flex; gap: 10px; }
+  .input-row input {
+    flex: 1; background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--ink); border-radius: 10px; padding: 11px 14px; font-size: 14px;
+    font-family: var(--sans); outline: none; transition: border-color 0.15s ease;
+  }
+  .input-row input:focus { border-color: var(--accent-line); }
+  .input-row input::placeholder { color: var(--ink-faint); }
+  .send-btn {
+    width: 44px; height: 44px; border-radius: 10px; border: none; cursor: pointer;
+    background: var(--accent); color: #171207; font-size: 17px; font-weight: 700;
+    display: grid; place-items: center; transition: background 0.15s ease; flex-shrink: 0;
+  }
+  .send-btn:hover { background: #f0b054; }
+  .send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .chat-note { font-size: 11.5px; color: var(--ink-faint); text-align: center; margin-top: 9px; }
+
+  /* ---------- capability rows ---------- */
+  .cap-row {
+    display: grid; grid-template-columns: 64px 1fr; gap: 22px;
+    padding: 26px 4px; border-top: 1px solid var(--border-soft);
+  }
+  .cap-row:last-child { border-bottom: 1px solid var(--border-soft); }
+  .cap-num { font-family: var(--mono); color: var(--accent); font-size: 15px; letter-spacing: 0.05em; padding-top: 4px; }
+  .cap-body h3 { font-size: 18px; margin-bottom: 6px; }
+  .cap-body p { color: var(--ink-dim); font-size: 15px; max-width: 640px; }
+  .cap-ex { font-family: var(--mono); font-size: 12.5px; color: var(--ink-faint); margin-top: 9px; }
+
+  /* ---------- two-column rule blocks ---------- */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 36px; }
+  .col-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 26px 26px 18px;
+  }
+  .col-card h3 { font-size: 17px; margin-bottom: 4px; display: flex; align-items: center; gap: 9px; }
+  .col-card .tag { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; padding: 3px 8px; border-radius: 6px; }
+  .tag-ok { color: var(--ok); border: 1px solid rgba(74,222,128,0.3); background: rgba(74,222,128,0.08); }
+  .tag-no { color: var(--accent); border: 1px solid var(--accent-line); background: var(--accent-soft); }
+  .col-card ul { list-style: none; margin-top: 14px; }
+  .col-card li { display: flex; gap: 10px; padding: 9px 0; border-bottom: 1px dashed var(--border-soft); font-size: 14.5px; color: var(--ink-dim); }
+  .col-card li:last-child { border-bottom: none; }
+  .col-card li::before { content: "›"; color: var(--accent); font-weight: 700; }
+  .col-card li b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- principles ---------- */
+  .principles { counter-reset: p; margin-top: 36px; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .principle {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+    padding: 22px 24px; position: relative;
+  }
+  .principle h3 { font-size: 16px; margin-bottom: 6px; padding-left: 40px; }
+  .principle h3::before {
+    counter-increment: p; content: "0" counter(p);
+    position: absolute; left: 22px; top: 24px;
+    font-family: var(--mono); color: var(--accent); font-size: 14px;
+  }
+  .principle p { color: var(--ink-dim); font-size: 14.5px; padding-left: 40px; }
+
+  /* ---------- faq ---------- */
+  .faq-item { border-bottom: 1px solid var(--border-soft); }
+  .faq-item summary {
+    cursor: pointer; padding: 18px 4px; font-weight: 600; font-size: 15.5px;
+    list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+  }
+  .faq-item summary::after { content: "+"; font-family: var(--mono); color: var(--accent); font-size: 19px; transition: transform 0.2s ease; }
+  .faq-item[open] summary::after { transform: rotate(45deg); }
+  .faq-item summary::-webkit-details-marker { display: none; }
+  .faq-item .faq-a { padding: 0 4px 20px; color: var(--ink-dim); font-size: 14.5px; max-width: 760px; }
+
+  /* ---------- footer ---------- */
+  footer { border-top: 1px solid var(--border-soft); padding: 40px 0 56px; }
+  .foot-inner { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; color: var(--ink-faint); font-size: 13px; }
+  .foot-inner .mono { font-family: var(--mono); }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 36px; padding-top: 48px; }
+    .chat-body { height: 420px; }
+    .cols, .principles { grid-template-columns: 1fr; }
+    section { padding: 64px 0; }
+    .nav-links { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    html { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav">
+    <div class="brand"><span class="brand-mark">H</span> Hermes Agent</div>
+    <nav class="nav-links">
+      <a href="#capabilities">能力</a>
+      <a href="#howto">协作规范</a>
+      <a href="#boundaries">能力边界</a>
+      <a href="#faq">常见问题</a>
+    </nav>
+    <span class="badge">公开演示版 · DEMO</span>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<div class="wrap">
+  <div class="hero">
+    <div class="hero-left">
+      <div class="kicker">AI Agent Showcase</div>
+      <h1>一个 Agent，<br>能帮你完成什么？</h1>
+      <p class="lead">Hermes Agent 是一个可以对话、写代码、处理文档、检索信息、执行自动化任务、操作电脑的 AI 智能体。右侧是它的<b>拟真交互演示</b>——点击下方问题，感受真实的对话与工具调用过程。</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#chat">立即体验</a>
+        <a class="btn btn-ghost" href="#boundaries">查看能力边界</a>
+      </div>
+    </div>
+    <div id="chat" class="chat-frame">
+      <div class="chat-head">
+        <span class="dot"></span>
+        <span class="chat-title">Hermes Agent</span>
+        <span class="chat-sub">演示模式</span>
+        <span class="spacer"></span>
+        <span class="demo-tag">LOCAL ONLY</span>
+      </div>
+      <div class="chat-body" id="chatBody"></div>
+      <div class="chat-input-area">
+        <div class="chips" id="chips"></div>
+        <div class="input-row">
+          <input id="chatInput" type="text" placeholder="输入问题，例如：你能帮我做什么？" autocomplete="off">
+          <button class="send-btn" id="sendBtn" aria-label="发送">➤</button>
+        </div>
+        <div class="chat-note">演示版为预设回复，不连接任何 API · 不访问真实数据 · 访客无法调用完整版</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ CAPABILITIES ============ -->
+<section id="capabilities">
+  <div class="wrap">
+    <div class="kicker">01 · Capabilities</div>
+    <h2>它能做什么</h2>
+    <p class="lead">以下能力来自 Hermes Agent 的真实工具集，演示版以预设对话呈现。</p>
+    <div id="capList" style="margin-top: 36px;"></div>
+  </div>
+</section>
+
+<!-- ============ HOW TO COLLABORATE ============ -->
+<section id="howto" style="background: var(--bg-soft); border-top: 1px solid var(--border-soft); border-bottom: 1px solid var(--border-soft);">
+  <div class="wrap">
+    <div class="kicker">02 · Working Norms</div>
+    <h2>如何与它协作</h2>
+    <p class="lead">好的协作方式能让 Agent 发挥最大价值，这也是它的「使用规范」。</p>
+    <div class="principles">
+      <div class="principle"><h3>指令要具体</h3><p>告诉它目标和约束：「把这份表格里销售额超过 10 万的客户整理成报告」，比「帮我看看数据」高效得多。</p></div>
+      <div class="principle"><h3>复杂任务可拆解</h3><p>让它分步执行：「先调研竞品 → 再写方案框架 → 最后做成 PPT」，每个步骤完成后可随时调整方向。</p></div>
+      <div class="principle"><h3>提供上下文</h3><p>给它文件路径、网址、背景信息，它能直接读取文件、打开网页，而不只是凭空猜测。</p></div>
+      <div class="principle"><h3>验证结果，保留判断</h3><p>Agent 是高效助手而非权威。重要决策请复核输出，敏感操作会先征求你的授权。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BOUNDARIES ============ -->
+<section id="boundaries">
+  <div class="wrap">
+    <div class="kicker">03 · Boundaries</div>
+    <h2>能力边界</h2>
+    <p class="lead">这份页面能展示什么、不能展示什么，都写在这里。</p>
+    <div class="cols">
+      <div class="col-card">
+        <h3>演示版的边界 <span class="tag tag-no">DEMO</span></h3>
+        <ul>
+          <li><b>预设回复</b>：对话由本地剧本引擎匹配，非真实模型推理</li>
+          <li><b>零连接</b>：不调用任何 API，不访问任何服务器</li>
+          <li><b>零泄露</b>：不读取你的权限、数据、文件或账户信息</li>
+          <li><b>不可调用</b>：访客无法通过本页触发完整版 Agent</li>
+          <li><b>无数据采集</b>：输入内容仅保存在访客自己的浏览器本地</li>
+        </ul>
+      </div>
+      <div class="col-card">
+        <h3>完整版的边界 <span class="tag tag-ok">FULL</span></h3>
+        <ul>
+          <li><b>主动询问授权</b>：安装、删除、发送、支付等敏感操作需用户确认</li>
+          <li><b>不主动收集隐私</b>：不读取未授权的邮箱、日历、账户数据</li>
+          <li><b>有明确边界</b>：不做超出任务范围的探索，不伪装身份</li>
+          <li><b>结果可追溯</b>：操作记录、文件路径、执行结果均可回查</li>
+          <li><b>可随时终止</b>：所有任务都可被用户停止或接管</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section id="faq" style="background: var(--bg-soft); border-top: 1px solid var(--border-soft);">
+  <div class="wrap">
+    <div class="kicker">04 · FAQ</div>
+    <h2>常见问题</h2>
+    <div style="margin-top: 26px;">
+      <details class="faq-item">
+        <summary>这个页面是真实的 Agent 吗？</summary>
+        <div class="faq-a">不是。这是一个<b>拟真演示</b>：对话回复由页面内置的剧本引擎匹配生成，用来展示完整版 Agent 的交互方式和能力。页面底部和聊天窗口都有明确标注。</div>
+      </details>
+      <details class="faq-item">
+        <summary>访问这个页面会泄露我的数据或权限吗？</summary>
+        <div class="faq-a">不会。页面是纯静态文件，不包含任何后端、不发起任何网络请求、不读取你的设备信息。你在输入框里写的内容只存在于你自己浏览器的内存中。</div>
+      </details>
+      <details class="faq-item">
+        <summary>我可以让这个 Agent 帮我干活吗？</summary>
+        <div class="faq-a">演示版只能展示，不能执行。它不会真正调用工具、写文件或联网。如需使用完整能力，请联系页面的发布方获取访问方式。</div>
+      </details>
+      <details class="faq-item">
+        <summary>这个页面是怎么部署的？</summary>
+        <div class="faq-a">单文件静态站点，可托管在任何静态托管平台（GitHub Pages、Vercel、Cloudflare Pages、对象存储等），无需服务器、无需域名备案（国内平台除外）。</div>
+      </details>
+      <details class="faq-item">
+        <summary>为什么展示它而不是直接开放调用？</summary>
+        <div class="faq-a">安全设计：完整版 Agent 拥有真实工具权限，公开无限制调用会带来不可控风险。演示站让任何人都能「体验观感」，但只有授权用户才能使用完整能力。</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot-inner">
+    <span>© 2026 Hermes Agent · 公开演示站</span>
+    <span class="mono">static · no-api · no-tracker · single-file</span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  /* ================= 配置 ================= */
+  var CONFIG = {
+    agentName: "Hermes Agent",
+    typingDelay: 900,      // 思考时长 ms
+    typeSpeed: 16,         // 打字机速度 ms/字
+    toolDelay: 380         // 每条工具调用间隔 ms
+  };
+
+  /* ================= 拟真问答库 =================
+     keywords 命中任一关键词即计分（可多个关键词叠加加权）；
+     reply.tools 为模拟的工具调用序列；reply.text 支持 **粗体**、`代码`、换行。 */
+  var KB = [
+    {
+      keywords: ["能做什么", "你会什么", "什么能力", "能力", "功能", "干什么", "介绍", "help", "你能干嘛", "有什么功能"],
+      tools: [
+        "agent.info()",
+        "tools.list()  →  24 tools loaded"
+      ],
+      text: "我可以帮你处理很多事，简单来说：\n\n• **对话与创作**：回答问题、写作、翻译、头脑风暴\n• **代码开发**：编写、调试、重构代码，跑测试\n• **文档处理**：读写 Word / Excel / PPT / PDF，提取表格和要点\n• **信息检索**：联网搜索、抓取网页、整理资料\n• **自动化**：定时任务、监控提醒、批量处理\n• **系统操作**：执行命令、管理文件、后台操作电脑界面\n\n在右侧直接问我，或点下面的建议问题试试。"
+    },
+    {
+      keywords: ["你是谁", "what are you", "名字", "自我介绍", "hermes", "介绍下你"],
+      tools: ["agent.status()  →  online"],
+      text: "我是 **Hermes Agent** —— 由 Nous Research 打造的多工具 AI 智能体。\n\n我可以在对话中直接调用工具完成任务：读写文件、执行代码、搜索网页、操作桌面，还可以按计划自动执行定时任务。\n\n⚠️ 你现在看到的是**公开演示版**：回复为预设剧本，我没有连接真实工具，也不会接触你的任何数据。"
+    },
+    {
+      keywords: ["写代码", "代码", "编程", "开发", "bug", "调试", "程序", "python", "脚本"],
+      tools: [
+        "read_file('app.py')  →  86 lines",
+        "search_files('TODO', path='.')  →  3 matches",
+        "patch('app.py', old='...', new='...')  ✓ applied"
+      ],
+      text: "写代码是我的强项。我可以：\n\n• 从零编写功能模块或完整脚本\n• 定位并修复 bug（先读代码 → 复现 → 修复 → 验证）\n• 重构、写测试、生成文档\n• 在项目里搜索、批量修改文件\n\n**建议**：给我项目路径或粘贴报错信息，我会先理解现状再动手，改完会实际运行验证，而不是只给一段代码。"
+    },
+    {
+      keywords: ["文档", "word", "excel", "ppt", "pdf", "表格", "报告", "xlsx", "docx", "幻灯片", "文件"],
+      tools: [
+        "read_file('Q3报告.xlsx')  →  4 sheets, 231 rows",
+        "xlsx.aggregate(sheet='销售', by='region')  ✓",
+        "docx.render('Q3总结.docx')  ✓ saved"
+      ],
+      text: "我可以直接**创建和编辑办公文档**：\n\n• **Excel**：生成表格、汇总统计、清洗数据\n• **Word**：撰写、排版、套用模板\n• **PPT**：生成带设计的演示文稿\n• **PDF**：合并、拆分、提取文字、表单填写\n\n演示版里我只能「说」，但完整版里我会真的把文件做出来给你。"
+    },
+    {
+      keywords: ["搜索", "上网", "网页", "新闻", "查询", "查一下", "信息", "资料", "research", "调查"],
+      tools: [
+        "web_search('2026 AI agent market trends')  →  12 results",
+        "fetch('https://...')  →  200 OK, 48KB",
+        "notes.summarize()  →  key findings extracted"
+      ],
+      text: "我可以**联网检索并整理信息**：\n\n• 搜索最新新闻、资料、数据\n• 打开指定网页，提取正文和关键信息\n• 把散落的信息整理成结构化摘要或报告\n\n全程会标注信息来源，方便你核实。演示版不联网，但完整版随时可以。"
+    },
+    {
+      keywords: ["定时", "定时任务", "cron", "每天", "自动", "提醒", "监控", "计划任务", "定时提醒", "定时执行"],
+      tools: [
+        "cron.create(schedule='0 9 * * *', task='daily briefing')  ✓",
+        "cron.list()  →  3 active jobs"
+      ],
+      text: "支持**定时自动化**，例如：\n\n• 每天早上 9 点推送新闻简报\n• 每小时监控商品价格，跌到目标价提醒你\n• 每周生成数据报表发给你\n• 定时执行脚本或系统检查\n\n创建后任务会在后台自主运行，到期自动执行并投递结果。"
+    },
+    {
+      keywords: ["电脑", "桌面", "操作", "界面", "点击", "软件", "app", "窗口", "屏幕"],
+      tools: [
+        "screen.capture()  →  viewport snapshot",
+        "element.find('保存')  →  button #14",
+        "element.click(#14)  ✓  effect: confirmed"
+      ],
+      text: "我可以在**后台操作电脑桌面**：\n\n• 打开软件、点击按钮、填写表单\n• 读取界面元素，模拟键盘鼠标操作\n• 全程不抢占你的鼠标和焦点，与你并行工作\n\n适合：自动填写表格、批量点击操作、桌面应用自动化。敏感操作（支付、权限弹窗）我不会替你点击。"
+    },
+    {
+      keywords: ["记忆", "记得", "记住", "忘记", "上次"],
+      tools: ["memory.load('user_prefs')  →  6 entries"],
+      text: "我有**跨会话记忆**：\n\n• 记住你的偏好：称呼、语言、回答风格、常用工具\n• 记住稳定的事实：工作环境、项目约定\n• 需要时主动回忆之前的对话上下文\n\n你随时可以让我「忘记」某些内容。⚠️ 演示版没有记忆，也不会存储任何输入。"
+    },
+    {
+      keywords: ["能力边界", "边界", "不能做什么", "限制", "局限", "安全", "隐私", "风险", "不行", "做不到", "安全吗", "泄露"],
+      tools: ["policy.load()  →  5 rules active"],
+      text: "我的边界很明确：\n\n• **敏感操作需授权**：安装、删除、发送、支付等会先征求你的确认\n• **不碰未授权数据**：不读取你的邮箱、日历、账户信息\n• **不伪装身份**：不冒充真人，不伪造来源\n• **结果可验证**：操作有记录，你随时可以叫停\n\n演示版额外边界：不联网、不读数据、不可被远程调用。"
+    },
+    {
+      keywords: ["安全", "保密", "数据安全", "上传", "收集"],
+      tools: ["security.audit()  →  all-clear"],
+      text: "关于安全和隐私：\n\n• **演示版**：纯前端静态页面，不发起任何网络请求，输入内容不出浏览器\n• **完整版**：敏感操作先授权；不主动收集隐私数据；记录可回查\n• 无论哪个版本，都不会把你的对话用于广告、画像或对外分享\n\n如果你对数据安全有更高要求，可以自托管部署，数据完全由你掌控。"
+    },
+    {
+      keywords: ["怎么用", "如何使用", "使用规范", "规范", "怎么合作", "怎么配合", "用法"],
+      tools: ["docs.open('working-norms')  →  4 sections"],
+      text: "和 Agent 高效协作的四个习惯：\n\n1. **指令具体**：给目标 + 约束，而不是模糊的描述\n2. **复杂任务拆解**：分步骤执行，随时调整方向\n3. **提供上下文**：文件路径、网址、背景信息越多越好\n4. **复核关键结果**：重要输出请自己把关\n\n页面中部有完整的「协作规范」区块。"
+    },
+    {
+      keywords: ["价格", "收费", "多少钱", "免费", "费用", "付费", "购买"],
+      tools: ["billing.info()  →  see below"],
+      text: "这是**公开演示站**，不涉及任何收费。\n\n完整版 Agent 的获取方式、部署形态和费用，请直接联系页面发布方咨询。"
+    }
+  ];
+
+  /* 兜底回复 */
+  var FALLBACK = {
+    tools: ["agent.match(query)  →  no scripted answer"],
+    text: "这个问题超出了演示剧本的范围 😅 演示版只能回答预设问题。\n\n你可以试试这些方向：\n• **「你能做什么？」**\n• **「帮我写代码」**\n• **「能处理 Excel 吗？」**\n• **「支持定时任务吗？」**\n• **「你的能力边界是什么？」"
+  };
+
+  var SUGGESTIONS = ["你能做什么？", "帮我写代码", "会处理 Excel 吗？", "支持定时任务吗？", "你的能力边界？"];
+
+  /* 能力区块数据 */
+  var CAPS = [
+    { n: "01", t: "对话与创作", d: "回答问题、撰写文案、翻译、总结、头脑风暴——以自然对话完成所有文字工作。", e: "「把这份会议纪要浓缩成 5 条行动项」" },
+    { n: "02", t: "代码开发", d: "编写、调试、重构代码；运行测试；搜索与批量修改文件。改完实际执行验证，不交付未验证的代码。", e: "「修一下登录页面的报错，然后跑一遍测试」" },
+    { n: "03", t: "文档与表格", d: "创建和编辑 Word、Excel、PPT、PDF：生成表格、汇总统计、排版、提取文字。", e: "「把这季度销售数据做成 PPT 汇报」" },
+    { n: "04", t: "信息检索", d: "联网搜索、抓取网页、阅读链接，把零散信息整理成带来源的结构化成果。", e: "「调研竞品定价，出一份对比表」" },
+    { n: "05", t: "自动化与定时任务", d: "定时执行任务、监控变化、到期自动投递结果——后台自主运行，无需人工值守。", e: "「每天早上 9 点给我推送 AI 行业新闻」" },
+    { n: "06", t: "系统与桌面操作", d: "执行终端命令、管理文件、在后台操作电脑界面（点击、输入、滚动），与你并行工作。", e: "「帮我把这份表单在网页里自动填完」" }
+  ];
+
+  /* ================= 页面渲染 ================= */
+  var chatBody = document.getElementById("chatBody");
+  var chatInput = document.getElementById("chatInput");
+  var sendBtn = document.getElementById("sendBtn");
+  var chipsEl = document.getElementById("chips");
+  var busy = false;
+
+  /* 能力列表 */
+  var capList = document.getElementById("capList");
+  CAPS.forEach(function (c) {
+    var row = document.createElement("div");
+    row.className = "cap-row";
+    row.innerHTML = '<div class="cap-num">' + c.n + '</div>' +
+      '<div class="cap-body"><h3>' + c.t + '</h3><p>' + c.d + '</p>' +
+      '<div class="cap-ex">示例 › ' + c.e + '</div></div>';
+    capList.appendChild(row);
+  });
+
+  /* 建议问题 chips */
+  SUGGESTIONS.forEach(function (s) {
+    var b = document.createElement("button");
+    b.className = "chip";
+    b.textContent = s;
+    b.addEventListener("click", function () { if (!busy) ask(s); });
+    chipsEl.appendChild(b);
+  });
+
+  /* ================= 渲染工具 ================= */
+  function esc(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  /* 轻量 markdown：**粗体**、`代码`、换行 → 段落/列表 */
+  function renderMd(s) {
+    s = esc(s);
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    var lines = s.split("\n");
+    var html = "";
+    var inList = false;
+    lines.forEach(function (line) {
+      var m = line.match(/^[-•]\s+(.*)/);
+      if (m) {
+        if (!inList) { html += "<ul>"; inList = true; }
+        html += "<li>" + m[1] + "</li>";
+      } else {
+        if (inList) { html += "</ul>"; inList = false; }
+        if (line.trim() === "") return;
+        html += "<p>" + line + "</p>";
+      }
+    });
+    if (inList) html += "</ul>";
+    return html;
+  }
+
+  function scrollBottom() { chatBody.scrollTop = chatBody.scrollHeight; }
+
+  function addUserMsg(text) {
+    var m = document.createElement("div");
+    m.className = "msg user";
+    m.innerHTML = '<div class="bubble"></div>';
+    m.querySelector(".bubble").textContent = text;
+    chatBody.appendChild(m);
+    scrollBottom();
+  }
+
+  function addAssistantShell() {
+    var m = document.createElement("div");
+    m.className = "msg";
+    m.innerHTML = '<div class="avatar">H</div><div class="bubble"></div>';
+    chatBody.appendChild(m);
+    scrollBottom();
+    return m.querySelector(".bubble");
+  }
+
+  /* 气泡内部：工具调用区 + 回复文本区，分离渲染互不覆盖 */
+  function buildBubble() {
+    var bubble = addAssistantShell();
+    var toolsBox = document.createElement("div");
+    toolsBox.className = "tools-box";
+    bubble.appendChild(toolsBox);
+    var replyBox = document.createElement("div");
+    replyBox.className = "reply-box";
+    bubble.appendChild(replyBox);
+    return { bubble: bubble, toolsBox: toolsBox, replyBox: replyBox };
+  }
+
+  function addTyping(el) {
+    var typing = document.createElement("span");
+    typing.className = "typing";
+    typing.innerHTML = "<span></span><span></span><span></span>";
+    el.appendChild(typing);
+    return typing;
+  }
+
+  /* 打字机效果：实时渲染 markdown（粗体/代码/列表随输入渐进出现） */
+  function typewriter(el, text, done) {
+    var i = 0;
+    var buf = "";
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var step = function () {
+      if (i < text.length) {
+        buf += text.charAt(i);
+        i++;
+        el.innerHTML = renderMd(buf) + '<span class="caret"></span>';
+        scrollBottom();
+        setTimeout(step, reduced ? 0 : CONFIG.typeSpeed);
+      } else {
+        var c = el.querySelector(".caret");
+        if (c) c.remove();
+        done();
+      }
+    };
+    step();
+  }
+
+  /* ================= 对话引擎 ================= */
+  /* 匹配：命中最长关键词者优先（更具体的关键词更可靠），并列时总命中长度决胜 */
+  function matchReply(q) {
+    var best = null, bestScore = -1;
+    KB.forEach(function (item) {
+      var hits = item.keywords.filter(function (kw) { return q.indexOf(kw) !== -1; });
+      if (!hits.length) return;
+      var maxLen = hits.reduce(function (a, b) { return Math.max(a, b.length); }, 0);
+      var total = hits.reduce(function (a, b) { return a + b.length; }, 0);
+      var score = maxLen + total / 100;
+      if (score > bestScore) { bestScore = score; best = item; }
+    });
+    return best || FALLBACK;
+  }
+
+  function showTools(box, tools, done) {
+    if (!tools || !tools.length) { done(); return; }
+    var i = 0;
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    (function next() {
+      var line = document.createElement("div");
+      line.className = "toolline";
+      line.innerHTML = '<span class="tk">▸</span><span>' + tools[i] + '</span><span class="ok">✓ done</span>';
+      box.appendChild(line);
+      requestAnimationFrame(function () { line.classList.add("show"); });
+      i++;
+      if (i < tools.length) {
+        setTimeout(next, reduced ? 50 : CONFIG.toolDelay);
+      } else {
+        setTimeout(done, reduced ? 50 : 420);
+      }
+      scrollBottom();
+    })();
+  }
+
+  function assistantReply(q) {
+    var parts = buildBubble();
+    var typing = addTyping(parts.toolsBox);
+    var reply = matchReply(q);
+    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(function () {
+      typing.remove();
+      showTools(parts.toolsBox, reply.tools, function () {
+        typewriter(parts.replyBox, reply.text, function () {
+          busy = false;
+          chatInput.disabled = false;
+          sendBtn.disabled = false;
+          chatInput.focus();
+        });
+      });
+    }, reduced ? 100 : CONFIG.typingDelay);
+  }
+
+  function ask(q) {
+    if (busy || !q.trim()) return;
+    busy = true;
+    chatInput.disabled = true;
+    sendBtn.disabled = true;
+    chatInput.value = "";
+    addUserMsg(q.trim());
+    setTimeout(function () { assistantReply(q.trim()); }, 250);
+  }
+
+  sendBtn.addEventListener("click", function () { ask(chatInput.value); });
+  chatInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") { e.preventDefault(); ask(chatInput.value); }
+  });
+
+  /* ================= 欢迎消息 ================= */
+  (function welcome() {
+    var parts = buildBubble();
+    var typing = addTyping(parts.toolsBox);
+    setTimeout(function () {
+      typing.remove();
+      typewriter(parts.replyBox, "你好，我是 **Hermes Agent** 的公开演示。\n\n这是拟真交互：我能按剧本回答你的问题，并展示「思考 → 调用工具 → 输出结果」的完整过程，但**不连接任何真实 API、不访问你的数据**。\n\n点击下方建议问题，或直接输入试试 👇", function () {
+        busy = false;
+      });
+    }, 600);
+  })();
+
+  window.__demoReady = true;
+})();
+</script>
+</body>
+</html>
